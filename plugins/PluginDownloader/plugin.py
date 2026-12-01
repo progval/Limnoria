@@ -243,6 +243,10 @@ repositories = utils.InsensitivePreservingDict({
                                                    'limnoria-livetennis',
                                                    'plugins',
                                                    ),
+               'SystemHalt':       GithubRepository(
+                                                   'PickleRick83',
+                                                   'limnoria-plugins',
+                                                   ),
                })
 
 class PluginDownloader(callbacks.Plugin):
