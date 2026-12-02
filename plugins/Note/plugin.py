@@ -180,21 +180,26 @@ class Note(callbacks.Plugin):
             except KeyError:
                 return None
 
-    def send(self, irc, msg, args, user, targets, text):
-        """<recipient>,[<recipient>,[...]] <text>
+    def send(self, irc, msg, args, user, optlist, targets, text):
+        """[--private] <recipient>,[<recipient>,[...]] <text>
 
         Sends a new note to the user specified.  Multiple recipients may be
-        specified by separating their names by commas.
+        specified by separating their names by commas.  If --private is given,
+        the note will only be sent in private.
         """
         # Let's get the from user.
         public = bool(msg.channel)
+        for (option, _) in optlist:
+            if option == 'private':
+                public = False
         sent = []
         for target in targets:
             id = self.db.send(user.id, target.id, public, text)
             s = format('note #%i sent to %s', id, target.name)
             sent.append(s)
         irc.reply(format('%L.', sent).capitalize())
-    send = wrap(send, ['user', commalist('otherUser'), 'text'])
+    send = wrap(send, ['user', getopts({'private': ''}),
+                       commalist('otherUser'), 'text'])
 
     def reply(self, irc, msg, args, user, id, text):
         """<id> <text>
