@@ -240,6 +240,24 @@ class Note(callbacks.Plugin):
             irc.error('That note wasn\'t sent by you.')
     unsend = wrap(unsend, ['user', ('id', 'note')])
 
+    @internationalizeDocstring
+    def remove(self, irc, msg, args, user, id):
+        """<id>
+
+        Removes the note with the id given.  You must be the
+        recipient of the note.
+        """
+        try:
+            note = self.db.get(id)
+        except dbi.NoRecordError:
+            irc.errorInvalid('note id', Raise=True)
+        if note.to == user.id:
+            self.db.unsend(id)
+            irc.replySuccess()
+        else:
+            irc.error('That note wasn\'t sent to you.')
+    remove = wrap(remove, ['user', ('id', 'note')])
+
     def _formatNote(self, note, to):
         elapsed = utils.timeElapsed(time.time() - note.at)
         if note.to == to:
