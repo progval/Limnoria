@@ -414,5 +414,13 @@ class ChannelTestCase(ChannelPluginTestCase):
         self.assertEqual(m.args[0], '#foo')
         self.assertEqual(m.args[1], 'reason')
 
+    def testAlert(self):
+        self.assertError('alert #foo help')
+        self.irc.feedMsg(ircmsgs.join('#foo', prefix=self.prefix))
+        self.irc.takeMsg()
+        self.irc.takeMsg()
+        self.irc.takeMsg()
+        self.assertNotError('alert #foo help')
+
 # vim:set shiftwidth=4 softtabstop=4 expandtab textwidth=79:
 
