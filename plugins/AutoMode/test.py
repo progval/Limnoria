@@ -33,5 +33,16 @@ from supybot.test import *
 class AutoModeTestCase(PluginTestCase):
     plugins = ('AutoMode',)
 
+    def testDoJoinOp(self):
+        self.irc.feedMsg(ircmsgs.join('#foo', prefix=self.prefix))
+        self.assertIsNone(self.irc.takeMsg())
+        with conf.supybot.plugins.AutoMode.enable.context(True):
+            with conf.supybot.plugins.AutoMode.op.context(True):
+                self.irc.feedMsg(ircmsgs.join('#foo', prefix=self.prefix))
+                m = self.irc.takeMsg()
+                self.assertIsNotNone(m)
+                self.assertEqual(m.command, 'MODE')
+                self.assertEqual(m.args, ('#foo', '+o', self.nick))
+
 
 # vim:set shiftwidth=4 softtabstop=4 expandtab textwidth=79:
