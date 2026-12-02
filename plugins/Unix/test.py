@@ -179,6 +179,10 @@ if os.name == 'posix':
             self.assertRegexp('unix call /bin/ls /', 'boot, .*dev, ')
             self.assertError('unix call /usr/bin/nosuchcommandaoeuaoeu')
 
+        def testShell(self):
+            self.assertResponse('unix shell echo hello', 'hello')
+            self.assertError('unix shell false')
+
         def testShellForbidden(self):
             self.assertNotError('unix call /bin/ls /')
             with conf.supybot.commands.allowShell.context(False):
