@@ -132,7 +132,7 @@ class ChannelDBHandler(irclib.IrcCallback):
 
         if channel not in dbCache:
             dbCache[channel] = self.makeDb(self.makeFilename(channel))
-        db = self.dbCache[channel]
+        db = dbCache[channel]
         db.isolation_level = None
         return db
 
