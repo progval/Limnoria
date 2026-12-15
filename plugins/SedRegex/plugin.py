@@ -62,7 +62,8 @@ class SearchNotFoundError(Exception):
     pass
 
 
-def filter_messages(network, msg, target, messages, ignoreRegex, sedRegex):
+def filter_messages(network, bot_nick, msg, target, messages,
+                    ignoreRegex, sedRegex):
     """Applies all filters but the user-provided regexp, so it is safe to
     run in the main process."""
     # short-lived cache for the duration of this request.
@@ -73,6 +74,10 @@ def filter_messages(network, msg, target, messages, ignoreRegex, sedRegex):
                 ircutils.strEqual(m.args[0], msg.args[0]) and \
                 m.tagged('receivedBy') is not None and \
                 m.tagged('receivedBy').network == network :
+            # Never substitute the bot's own messages. They only enter the
+            # history when the network has echo-message enabled.
+            if ircutils.strEqual(m.nick, bot_nick):
+                continue
             if target and m.nick != target:
                 continue
             # Don't snarf ignored users' messages unless specifically
@@ -288,7 +293,7 @@ class SedRegex(callbacks.Plugin):
     def _replacer_process(self, irc, msg, target, pattern, replacement, count,
                           messages, sedRegex):
         ignoreRegex = self.registryValue('ignoreRegex', msg.channel, irc.network)
-        messages = filter_messages(irc.network, msg, target, messages,
+        messages = filter_messages(irc.network, irc.nick, msg, target, messages,
                                    ignoreRegex, sedRegex)
 
         try:
@@ -307,7 +312,7 @@ class SedRegex(callbacks.Plugin):
     def _replacer(self, irc, msg, target, pattern, replacement, count,
                           messages, sedRegex, **kwargs):
         ignoreRegex = self.registryValue('ignoreRegex', msg.channel, irc.network)
-        messages = filter_messages(irc.network, msg, target, messages,
+        messages = filter_messages(irc.network, irc.nick, msg, target, messages,
                                    ignoreRegex, sedRegex)
         messages = list(messages)  # materialize the iterator to pickle it
 

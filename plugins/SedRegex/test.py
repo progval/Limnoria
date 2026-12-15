@@ -44,6 +44,13 @@ class SedRegexTestCase(ChannelPluginTestCase):
     config = {'plugins.sedregex.enable': True,
               'plugins.sedregex.boldReplacementText': False}
 
+    def setUp(self, nick='test', forceSetup=False):
+        super().setUp(nick, forceSetup)
+        # The harness gives the bot the same nick as the test user
+        # ('test'). Rename the bot so its own messages can be told
+        # apart from the user's.
+        self.irc.nick = 'limnoria'
+
     # getMsg() stalls if no message is ever sent (i.e. if the plugin fails to respond to a request)
     # We should limit the timeout to prevent the tests from taking forever.
     timeout = 1
@@ -54,6 +61,15 @@ class SedRegexTestCase(ChannelPluginTestCase):
         # Run an empty command so that messages from the previous trigger are caught.
         m = self.getMsg(' ')
         self.assertIn('Abcd testefgh', str(m))
+
+    def testIgnoresBotMessages(self):
+        # With echo-message, the bot's own messages land in the history;
+        # they must not be candidates for substitution.
+        bot = '%s!bot@host' % self.irc.nick
+        self.feedMsg('hello wurld', frm=bot)
+        self.feedMsg('s/wurld/world/')
+        m = self.getMsg(' ')
+        self.assertIn('Search not found', str(m))
 
     def testNoMatch(self):
         self.feedMsg('hello world')
