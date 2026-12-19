@@ -120,11 +120,26 @@ class ConfigTestCase(ChannelPluginTestCase):
         self.assertResponse(
             'config searchvalues @@@',
             'There were no matching configuration variables.')
-        self.assertNotError('config channel reply.whenAddressedBy.strings @@@')
+        try:
+            self.assertNotError('config channel reply.whenAddressedBy.strings @@@')
+            self.assertResponse(
+                'config searchvalues @@@',
+                r'supybot.reply.whenAddressedBy.strings.#test and '
+                r'supybot.reply.whenAddressedBy.strings.\:test.#test')
+        finally:
+            self.assertNotError('config channel reply.whenAddressedBy.strings ""')
+
+    def testSearchPrivateValues(self):
         self.assertResponse(
             'config searchvalues @@@',
-            r'supybot.reply.whenAddressedBy.strings.#test and '
-            r'supybot.reply.whenAddressedBy.strings.\:test.#test')
+            'There were no matching configuration variables.')
+        try:
+            self.assertNotError('config networks.test.password @@@')
+            self.assertResponse(
+                'config searchvalues @@@',
+                'There were no matching configuration variables.')
+        finally:
+            self.assertNotError('config networks.test.password ""')
 
     def testReload(self):
         old_password = 'pjfoizjoifjfoii_old'
