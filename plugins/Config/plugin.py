@@ -225,6 +225,7 @@ class Config(callbacks.Plugin):
         L = []
         for (name, x) in conf.supybot.getValues(getChildren=True):
             if (hasattr(x, 'value') # not a group
+                    and not x._private
                     and word in str(x()).lower()):
                 last_name_part = registry.split(name)[-1]
                 L.append(name)
