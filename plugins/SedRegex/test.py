@@ -42,7 +42,9 @@ class SedRegexTestCase(ChannelPluginTestCase):
 
     plugins = ('SedRegex', 'Utilities')
     config = {'plugins.sedregex.enable': True,
-              'plugins.sedregex.boldReplacementText': False}
+              'plugins.sedregex.boldReplacementText': False,
+              'plugins.sedregex.processTimeout': 5.0,  # 10 times the default
+              }
 
     # getMsg() stalls if no message is ever sent (i.e. if the plugin fails to respond to a request)
     # We should limit the timeout to prevent the tests from taking forever.
