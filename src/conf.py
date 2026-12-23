@@ -1024,16 +1024,29 @@ def _update_backup():
 supybot.directories.backup.addCallback(_update_backup)
 _update_backup()
 
-class ExpandedPath(registry.String):
-    """A path in which a leading ``~`` or ``~user`` is expanded to the
-    corresponding home directory."""
-    __slots__ = ()
-    def setValue(self, v):
-        super(ExpandedPath, self).setValue(os.path.expanduser(v))
+class ExpandedDirectory(str):
+    """An expanded path that retains its configured spelling."""
+    def __new__(cls, configured):
+        if isinstance(configured, cls):
+            configured = configured.configured
+        value = super(ExpandedDirectory, cls).__new__(cls, os.path.expanduser(configured))
+        value.configured = configured
+        return value
+
 
 class CommaSeparatedListOfDirectories(registry.CommaSeparatedListOfStrings):
     __slots__ = ()
-    Value = ExpandedPath
+    def __call__(self):
+        paths = super(CommaSeparatedListOfDirectories, self).__call__()
+        # Keep the list itself mutable for callers that remove invalid paths.
+        # Re-expand on each read while retaining the configured spelling.
+        paths[:] = [ExpandedDirectory(path) for path in paths]
+        return paths
+
+    def __str__(self):
+        paths = super(CommaSeparatedListOfDirectories, self).__call__()
+        configured = [getattr(path, 'configured', path) for path in paths]
+        return self.joiner(configured) if configured else ' '
 
 registerGlobalValue(supybot.directories, 'plugins',
     CommaSeparatedListOfDirectories([], _("""Determines what directories

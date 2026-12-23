@@ -64,24 +64,46 @@ class SupyConfTestCase(SupyTestCase):
 
 class DirectoriesTestCase(SupyTestCase):
     def testDirectoryExpandsUser(self):
-        home = os.path.expanduser('~')
-        d = conf.Directory('~/limnoria-test-dir', 'help')
+        configured = '~/limnoria-test-dir'
+        expected = os.path.expanduser(configured)
+        d = conf.Directory(configured, 'help')
         mkdir = []
         with mock.patch('os.mkdir', mkdir.append), \
                 mock.patch('os.path.exists', lambda path: False):
-            self.assertEqual(d(), os.path.join(home, 'limnoria-test-dir'))
-        self.assertEqual(mkdir, [os.path.join(home, 'limnoria-test-dir')])
-        # The configured value itself is left untouched
-        self.assertEqual(str(d), '~/limnoria-test-dir')
+            self.assertEqual(d(), expected)
+        self.assertEqual(mkdir, [expected])
+        self.assertEqual(str(d), configured)
 
     def testPluginDirectoriesExpandUser(self):
-        home = os.path.expanduser('~')
-        orig = conf.supybot.directories.plugins()[:]
-        try:
-            conf.supybot.directories.plugins.set(
-                '~/plugins, /opt/limnoria/plugins')
-            self.assertEqual(conf.supybot.directories.plugins(),
-                             [os.path.join(home, 'plugins'),
-                              '/opt/limnoria/plugins'])
-        finally:
-            conf.supybot.directories.plugins.setValue(orig)
+        paths = conf.CommaSeparatedListOfDirectories([], 'help')
+        paths.set('~/plugins, /opt/limnoria/plugins')
+        self.assertEqual(paths(), [os.path.expanduser('~/plugins'),
+                                   '/opt/limnoria/plugins'])
+        self.assertEqual(str(paths), '~/plugins, /opt/limnoria/plugins')
+        self.assertIn('~/plugins', paths.serialize())
+
+    def testPluginDirectoriesUseCurrentHomeOnEachRead(self):
+        paths = conf.CommaSeparatedListOfDirectories([], 'help')
+        paths.setValue(['~/plugins', 'relative/plugins'])
+        with mock.patch('os.path.expanduser', side_effect=lambda p: p.replace('~', '/first', 1)):
+            self.assertEqual(paths(), ['/first/plugins', 'relative/plugins'])
+        with mock.patch('os.path.expanduser', side_effect=lambda p: p.replace('~', '/second', 1)):
+            self.assertEqual(paths(), ['/second/plugins', 'relative/plugins'])
+        self.assertEqual(str(paths), '~/plugins, relative/plugins')
+
+    def testPluginDirectoriesRemovePersistsRawValues(self):
+        paths = conf.CommaSeparatedListOfDirectories([], 'help')
+        paths.setValue(['~/plugins', 'relative/plugins'])
+        paths().remove(os.path.expanduser('~/plugins'))
+        self.assertEqual(paths(), ['relative/plugins'])
+        self.assertEqual(str(paths), 'relative/plugins')
+
+    def testPluginDirectoriesKeepConfiguredPathsWhenReassigned(self):
+        paths = conf.CommaSeparatedListOfDirectories([], 'help')
+        paths.setValue(['~/plugins'])
+        values = paths()
+        values.append('relative/plugins')
+        paths.setValue(values)
+        self.assertEqual(paths(), [os.path.expanduser('~/plugins'),
+                                   'relative/plugins'])
+        self.assertEqual(str(paths), '~/plugins, relative/plugins')
