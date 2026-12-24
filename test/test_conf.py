@@ -30,6 +30,9 @@ import supybot.conf as conf
 import supybot.registry as registry
 import supybot.ircutils as ircutils
 
+import os
+from unittest import mock
+
 
 class SupyConfTestCase(SupyTestCase):
     def testJoinToOneChannel(self):
@@ -57,3 +60,50 @@ class SupyConfTestCase(SupyTestCase):
         chan_list = (msgs[0].args[0] + ',' + msgs[1].args[0]).split(',')
         self.assertCountEqual(input_list, chan_list)
         conf.supybot.networks.test.channels.setValue(orig)
+
+
+class DirectoriesTestCase(SupyTestCase):
+    def testDirectoryExpandsUser(self):
+        configured = '~/limnoria-test-dir'
+        expected = os.path.expanduser(configured)
+        d = conf.Directory(configured, 'help')
+        mkdir = []
+        with mock.patch('os.mkdir', mkdir.append), \
+                mock.patch('os.path.exists', lambda path: False):
+            self.assertEqual(d(), expected)
+        self.assertEqual(mkdir, [expected])
+        self.assertEqual(str(d), configured)
+
+    def testPluginDirectoriesExpandUser(self):
+        paths = conf.CommaSeparatedListOfDirectories([], 'help')
+        paths.set('~/plugins, /opt/limnoria/plugins')
+        self.assertEqual(paths(), [os.path.expanduser('~/plugins'),
+                                   '/opt/limnoria/plugins'])
+        self.assertEqual(str(paths), '~/plugins, /opt/limnoria/plugins')
+        self.assertIn('~/plugins', paths.serialize())
+
+    def testPluginDirectoriesUseCurrentHomeOnEachRead(self):
+        paths = conf.CommaSeparatedListOfDirectories([], 'help')
+        paths.setValue(['~/plugins', 'relative/plugins'])
+        with mock.patch('os.path.expanduser', side_effect=lambda p: p.replace('~', '/first', 1)):
+            self.assertEqual(paths(), ['/first/plugins', 'relative/plugins'])
+        with mock.patch('os.path.expanduser', side_effect=lambda p: p.replace('~', '/second', 1)):
+            self.assertEqual(paths(), ['/second/plugins', 'relative/plugins'])
+        self.assertEqual(str(paths), '~/plugins, relative/plugins')
+
+    def testPluginDirectoriesRemovePersistsRawValues(self):
+        paths = conf.CommaSeparatedListOfDirectories([], 'help')
+        paths.setValue(['~/plugins', 'relative/plugins'])
+        paths().remove(os.path.expanduser('~/plugins'))
+        self.assertEqual(paths(), ['relative/plugins'])
+        self.assertEqual(str(paths), 'relative/plugins')
+
+    def testPluginDirectoriesKeepConfiguredPathsWhenReassigned(self):
+        paths = conf.CommaSeparatedListOfDirectories([], 'help')
+        paths.setValue(['~/plugins'])
+        values = paths()
+        values.append('relative/plugins')
+        paths.setValue(values)
+        self.assertEqual(paths(), [os.path.expanduser('~/plugins'),
+                                   'relative/plugins'])
+        self.assertEqual(str(paths), '~/plugins, relative/plugins')

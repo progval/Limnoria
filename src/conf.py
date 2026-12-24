@@ -952,7 +952,7 @@ class Directory(registry.String):
     __slots__ = ()
     def __call__(self):
         # ??? Should we perhaps always return an absolute path here?
-        v = super(Directory, self).__call__()
+        v = os.path.expanduser(super(Directory, self).__call__())
         if v != "/dev/null" and not os.path.exists(v):
             # /dev/null is a special value to disable directories (eg. backup),
             os.mkdir(v)
@@ -1024,8 +1024,34 @@ def _update_backup():
 supybot.directories.backup.addCallback(_update_backup)
 _update_backup()
 
+class ExpandedDirectory(str):
+    """An expanded path that retains its configured spelling."""
+    __slots__ = ('configured',)
+
+    def __new__(cls, configured):
+        if isinstance(configured, cls):
+            configured = configured.configured
+        value = super(ExpandedDirectory, cls).__new__(cls, os.path.expanduser(configured))
+        value.configured = configured
+        return value
+
+
+class CommaSeparatedListOfDirectories(registry.CommaSeparatedListOfStrings):
+    __slots__ = ()
+    def __call__(self):
+        paths = super(CommaSeparatedListOfDirectories, self).__call__()
+        # Keep the list itself mutable for callers that remove invalid paths.
+        # Re-expand on each read while retaining the configured spelling.
+        paths[:] = [ExpandedDirectory(path) for path in paths]
+        return paths
+
+    def __str__(self):
+        paths = super(CommaSeparatedListOfDirectories, self).__call__()
+        configured = [getattr(path, 'configured', path) for path in paths]
+        return self.joiner(configured) if configured else ' '
+
 registerGlobalValue(supybot.directories, 'plugins',
-    registry.CommaSeparatedListOfStrings([], _("""Determines what directories
+    CommaSeparatedListOfDirectories([], _("""Determines what directories
     the bot will look for plugins in.  Accepts a comma-separated list of
     strings.
     This means that to add another directory, you can nest the former value and
