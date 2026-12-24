@@ -1026,6 +1026,8 @@ _update_backup()
 
 class ExpandedDirectory(str):
     """An expanded path that retains its configured spelling."""
+    __slots__ = ('configured',)
+
     def __new__(cls, configured):
         if isinstance(configured, cls):
             configured = configured.configured
