@@ -47,6 +47,7 @@ except ImportError:
     crypt = None
 
 import supybot.conf as conf
+import supybot.ircdb as ircdb
 import supybot.utils as utils
 from supybot.commands import *
 import supybot.plugins as plugins
@@ -208,13 +209,30 @@ class Unix(callbacks.Plugin):
     spell = thread(wrap(spell, ['something']))
 
     @internationalizeDocstring
-    def fortune(self, irc, msg, args):
-        """takes no arguments
+    def fortune(self, irc, msg, args, files):
+        """[<file> ...]
 
-        Returns a fortune from the Unix fortune program.
+        Returns a fortune from the Unix fortune program. If any <file> is
+        given, the fortune is picked from these fortune files instead of
+        the ones in supybot.plugins.Unix.fortune.files. This requires the
+        'fortune.files' capability (the channel's one in a channel), which
+        is not allowed by default.
         """
         channel = msg.channel
         network = irc.network
+        if files:
+            capability = 'fortune.files'
+            if channel:
+                capability = ircdb.makeChannelCapability(channel, capability)
+            if not ircdb.checkCapability(msg.prefix, capability,
+                                         ignoreDefaultAllow=True):
+                irc.errorNoCapability(capability, Raise=True)
+            for file in files:
+                if file.startswith('-'):
+                    irc.error(_('Value must be a string not starting with a '
+                                'dash (-), not %r.') % file, Raise=True)
+        else:
+            files = self.registryValue('fortune.files', channel, network)
         fortuneCmd = self.registryValue('fortune.command')
         if fortuneCmd:
             args = [fortuneCmd]
@@ -224,7 +242,7 @@ class Unix(callbacks.Plugin):
                 args.append('-e')
             if self.registryValue('fortune.offensive', channel, network):
                 args.append('-a')
-            args.extend(self.registryValue('fortune.files', channel, network))
+            args.extend(files)
             try:
                 with open(os.devnull) as null:
                     inst = subprocess.Popen(args,
@@ -245,6 +263,7 @@ class Unix(callbacks.Plugin):
                       'installed on this system, reconfigure the '
                       'supybot.plugins.Unix.fortune.command configuration '
                       'variable appropriately.'))
+    fortune = wrap(fortune, [any('somethingWithoutSpaces')])
 
     @internationalizeDocstring
     def wtf(self, irc, msg, args, foo, something):

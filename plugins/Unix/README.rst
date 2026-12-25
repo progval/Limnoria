@@ -30,8 +30,8 @@ Commands
 
 .. _command-unix-fortune:
 
-``fortune takes no arguments``
-  Returns a fortune from the Unix fortune program.
+``fortune [<file> ...]``
+  Returns a fortune from the Unix fortune program. If any <file> is given, the fortune is picked from these fortune files instead of the ones in supybot.plugins.Unix.fortune.files. This requires the 'fortune.files' capability (the channel's one in a channel), which is not allowed by default.
 
 .. _command-unix-pid:
 
