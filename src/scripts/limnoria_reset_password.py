@@ -47,7 +47,7 @@ def _main():
     world._registerAtexit()
     conf.supybot.log.stdout.setValue(False)
     parser = optparse.OptionParser(usage='Usage: %prog [options] <users.conf>',
-                                   version='supybot %s' % conf.version)
+                                   version='Limnoria %s' % conf.version)
     parser.add_option('-u', '--username', action='store', default='',
                       dest='name',
                       help='username for the user.')

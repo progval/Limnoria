@@ -234,7 +234,7 @@ def _main():
     global copyright
     global license
     parser = optparse.OptionParser(usage='Usage: %prog [options]',
-                                   version='Supybot %s' % conf.version)
+                                   version='Limnoria %s' % conf.version)
     parser.add_option('-n', '--name', action='store', dest='name',
                       help='sets the name for the plugin.')
     parser.add_option('-t', '--thread', action='store_true', dest='threaded',

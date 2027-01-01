@@ -140,7 +140,7 @@ def main():
     world._registerAtexit()
 
     parser = optparse.OptionParser(usage='Usage: %prog [options] [plugins]',
-                                   version='Supybot %s' % conf.version)
+                                   version='Limnoria %s' % conf.version)
     parser.add_option('-c', '--clean', action='store_true', default=False,
                       dest='clean', help='Cleans the various data/conf/logs'
                       'directories before running tests.')

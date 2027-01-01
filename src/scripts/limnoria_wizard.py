@@ -167,7 +167,7 @@ def getDirectoryName(default, basedir=os.curdir, prompt=True):
 def _main():
     import supybot.version as version
     parser = optparse.OptionParser(usage='Usage: %prog [options]',
-                                   version='Supybot %s' % version.version)
+                                   version='Limnoria %s' % version.version)
     parser.add_option('', '--allow-root', action='store_true',
                       dest='allowRoot',
                       help='Determines whether the wizard will be allowed to '
